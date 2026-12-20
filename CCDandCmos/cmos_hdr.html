@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CMOS HDR · 单曝光 / DCG / DAG / LOFIC / LBMF / 双串流与 Fusion</title>
+  <meta name="description" content="交互式理解手机 CMOS 传感器的 HDR 逻辑链：单曝光、DCG、DAG、LOFIC、LBMF、双串流与 Fusion，覆盖电荷收集、转移、读取与融合。">
+  <link rel="stylesheet" href="cmos_hdr.css">
+</head>
+<body id="top">
+  <div class="grain" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <a class="brand" href="#top" aria-label="回到顶部">
+      <span class="brand-mark"><i></i><i></i><i></i></span>
+      <span><b>CMOS HDR</b><small>第二部 · 像素读出与 Fusion</small></span>
+    </a>
+    <nav class="topnav" aria-label="章节导航">
+      <a href="#chain">总链路</a>
+      <a href="#single">① 单曝光</a>
+      <a href="#dcg">② DCG</a>
+      <a href="#dag">③ DAG</a>
+      <a href="#lofic">④ LOFIC</a>
+      <a href="#lbmf">⑤ LBMF</a>
+      <a href="#fusion">⑥ 双串流 · Fusion</a>
+      <a href="#compare">对照表</a>
+    </nav>
+    <div class="top-right">
+      <a class="back-link" href="index.html">← 第一部</a>
+      <div class="progress-shell" title="本课掌握进度">
+        <span id="progress-label">0 / 6 关</span>
+        <div class="progress-track"><i id="progress-bar"></i></div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ============================== HERO ============================== -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow"><span>LESSON 02</span> 手机 CMOS 的 HDR 逻辑链</p>
+        <h1 id="hero-title">同一束光，<br><em>怎样同时看清<br>暗部和高光？</em></h1>
+        <p class="hero-lead">从单曝光的一只“量杯”，到 <b>DCG</b> 换电容、<b>DAG</b> 双放大、<b>LOFIC</b> 加副水箱，再到 <b>LBMF</b> 压缩时间空档、<b>双串流</b> 送进 <b>Fusion</b>——把每个技术放回同一条读出链上，一眼看清它到底改了哪一步。</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#single">开始第 1 关 <span>↓</span></a>
+          <a class="btn btn-ghost" href="#chain">先看总链路 <span>→</span></a>
+        </div>
+        <div class="hero-facts">
+          <div><strong>6</strong><span>个核心概念</span></div>
+          <div><strong>4</strong><span>步统一链路</span></div>
+          <div><strong>约 20′</strong><span>建议学习时间</span></div>
+        </div>
+      </div>
+
+      <div class="hero-visual">
+        <div class="hero-panel">
+          <svg viewBox="0 0 560 430" role="img" aria-label="CMOS 像素读出与双流 Fusion 示意图：光进入 PD 收集，经 TX 转移到 FD 转换为电压，经模拟放大与 ADC 量化，分成高灵敏与高容量两路流，进入 Fusion 输出 HDR 图像">
+            <defs>
+              <linearGradient id="hgGold" x1="0" y1="1" x2="0" y2="0">
+                <stop offset="0" stop-color="#f6c65f"/><stop offset="1" stop-color="#d89224"/>
+              </linearGradient>
+              <linearGradient id="hgBlue" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#8fd2f4"/><stop offset="1" stop-color="#2e6f9e"/>
+              </linearGradient>
+              <linearGradient id="hgScene" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#10253a"/><stop offset="0.55" stop-color="#7b3b50"/><stop offset="1" stop-color="#f2b24a"/>
+              </linearGradient>
+              <marker id="arrGold" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#e1a336"/></marker>
+              <marker id="arrBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#63b2dc"/></marker>
+              <marker id="arrMint" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#67c3a5"/></marker>
+            </defs>
+
+            <rect x="0" y="0" width="560" height="430" rx="18" fill="#0e1a24"/>
+            <g opacity=".28" stroke="#355068" stroke-width="1">
+              <path d="M0 70 H560 M0 140 H560 M0 210 H560 M0 280 H560 M0 350 H560"/>
+              <path d="M90 0 V430 M180 0 V430 M270 0 V430 M360 0 V430 M450 0 V430"/>
+            </g>
+
+            <!-- 光 -->
+            <circle cx="38" cy="78" r="15" fill="url(#hgGold)" opacity=".92"/>
+            <g stroke="#e9b64f" stroke-width="2" stroke-linecap="round" opacity=".8">
+              <path d="M38 52 V44 M56 60 L62 54 M60 78 H68 M56 96 L62 102 M20 60 L14 54 M16 78 H8 M20 96 L14 102"/>
+            </g>
+            <text x="38" y="30" text-anchor="middle" class="sv-lbl" fill="#e9c27a">光 · 光子</text>
+            <path d="M54 82 C 64 98, 68 108, 82 112" class="flow flow-gold" marker-end="url(#arrGold)"/>
+
+            <!-- PD 收集 -->
+            <rect x="82" y="82" width="56" height="66" rx="7" fill="#0b141c" stroke="#8f7e5e" stroke-width="2"/>
+            <rect x="86" y="118" width="48" height="26" rx="4" fill="url(#hgGold)" class="pd-hero-fill"/>
+            <text x="110" y="158" text-anchor="middle" class="sv-lbl">① PD</text>
+            <text x="110" y="172" text-anchor="middle" class="sv-sub">收集</text>
+
+            <!-- TX 转移 -->
+            <path d="M138 115 H147" class="flow flow-blue" marker-end="url(#arrBlue)"/>
+            <rect x="148" y="93" width="6" height="44" rx="3" fill="#9dd4f2"/>
+            <text x="153" y="158" text-anchor="middle" class="sv-lbl">② TX</text>
+            <text x="153" y="172" text-anchor="middle" class="sv-sub">转移</text>
+
+            <!-- FD 转换 -->
+            <path d="M156 115 H166" class="flow flow-blue" marker-end="url(#arrBlue)"/>
+            <rect x="168" y="87" width="54" height="56" rx="8" fill="#0b141c" stroke="#6d95b2" stroke-width="2"/>
+            <rect x="172" y="112" width="46" height="27" rx="4" fill="url(#hgBlue)" opacity=".85"/>
+            <text x="195" y="158" text-anchor="middle" class="sv-lbl">③ FD</text>
+            <text x="195" y="172" text-anchor="middle" class="sv-sub">转换</text>
+
+            <!-- 放大 -->
+            <path d="M222 116 H236" class="flow flow-blue" marker-end="url(#arrBlue)"/>
+            <path d="M238 96 L264 78 L264 132 Z" fill="#13283a" stroke="#7dc2e8" stroke-width="2"/>
+            <text x="251" y="158" text-anchor="middle" class="sv-lbl">④ 放大</text>
+            <text x="251" y="172" text-anchor="middle" class="sv-sub">G × V</text>
+
+            <!-- ADC -->
+            <path d="M264 105 H278" class="flow flow-blue" marker-end="url(#arrBlue)"/>
+            <rect x="280" y="82" width="46" height="42" rx="7" fill="#0b141c" stroke="#7dc2e8" stroke-width="2"/>
+            <g stroke="#9dd4f2" stroke-width="1.8" fill="none">
+              <path d="M289 112 H297 V104 H305 V96 H318"/>
+            </g>
+            <text x="303" y="142" text-anchor="middle" class="sv-lbl">⑤ ADC</text>
+
+            <rect x="76" y="184" width="68" height="21" rx="10.5" fill="#2a2315" stroke="#b9872c"/>
+            <text x="110" y="198.5" text-anchor="middle" class="sv-tag" fill="#f5cd7b">LOFIC 副水箱</text>
+            <rect x="166" y="184" width="58" height="21" rx="10.5" fill="#152633" stroke="#69b5df"/>
+            <text x="195" y="198.5" text-anchor="middle" class="sv-tag" fill="#a9dcf7">DCG 换 C</text>
+            <rect x="228" y="184" width="64" height="21" rx="10.5" fill="#2a2315" stroke="#b9872c"/>
+            <text x="260" y="198.5" text-anchor="middle" class="sv-tag" fill="#f5cd7b">DAG 双增益</text>
+
+            <!-- 分叉成两路流 -->
+            <path d="M326 103 C 338 103, 340 68, 354 68" class="flow flow-blue" marker-end="url(#arrBlue)"/>
+            <path d="M326 107 C 338 107, 340 150, 354 150" class="flow flow-gold" marker-end="url(#arrGold)"/>
+            <rect x="356" y="52" width="142" height="33" rx="8" fill="#122638" stroke="#3d8bb8" stroke-width="1.6"/>
+            <text x="427" y="73" text-anchor="middle" class="sv-lbl" fill="#a9dcf7">流 A · 高灵敏（暗部）</text>
+            <rect x="356" y="134" width="142" height="33" rx="8" fill="#2b2213" stroke="#c08c2c" stroke-width="1.6"/>
+            <text x="427" y="155" text-anchor="middle" class="sv-lbl" fill="#f5cd7b">流 B · 高容量（亮部）</text>
+
+            <!-- 汇入 Fusion -->
+            <path d="M427 85 C 427 105, 416 178, 414 195" class="flow flow-blue" marker-end="url(#arrBlue)"/>
+            <path d="M450 167 C 462 178, 468 184, 468 195" class="flow flow-gold" marker-end="url(#arrGold)"/>
+            <rect x="354" y="197" width="166" height="58" rx="10" fill="#12242b" stroke="#67c3a5" stroke-width="2"/>
+            <text x="437" y="220" text-anchor="middle" class="sv-lbl" fill="#b7ead9" font-weight="700">FUSION</text>
+            <text x="437" y="238" text-anchor="middle" class="sv-sub" fill="#9fc9bc">对齐 · 归一化 · 选通 / 混合 / 相加</text>
+
+            <!-- 输出图像 -->
+            <path d="M437 255 V282" class="flow flow-mint" marker-end="url(#arrMint)"/>
+            <rect x="354" y="286" width="166" height="98" rx="10" fill="#0b141c" stroke="#4a7e8d" stroke-width="1.6"/>
+            <rect x="360" y="292" width="154" height="86" rx="6" fill="url(#hgScene)"/>
+            <circle cx="475" cy="316" r="13" fill="#ffe6a3" opacity=".95"/>
+            <path d="M360 358 L400 332 L432 354 L466 327 L514 358 V378 H360 Z" fill="#101c27" opacity=".82"/>
+            <rect x="360" y="292" width="154" height="86" rx="6" fill="none" stroke="#f5d799" opacity=".45"/>
+            <text x="437" y="399" text-anchor="middle" class="sv-tag" fill="#b7ead9">HDR 输出 · 暗部干净 + 高光不丢</text>
+
+            <!-- 时间轴示意 -->
+            <text x="42" y="272" class="sv-lbl" fill="#cbd7df">时间轴 · LBMF / DOL</text>
+            <rect x="42" y="284" width="102" height="15" rx="4" fill="url(#hgGold)"/>
+            <text x="93" y="295" text-anchor="middle" class="sv-tag" fill="#3a2604">长曝</text>
+            <rect x="148" y="284" width="5" height="15" fill="#22384a"/>
+            <rect x="157" y="284" width="36" height="15" rx="4" fill="url(#hgBlue)"/>
+            <text x="175" y="295" text-anchor="middle" class="sv-tag" fill="#0c2231">短曝</text>
+            <rect x="197" y="284" width="58" height="15" rx="4" fill="#1c2d3a" stroke="#67c3a5" stroke-dasharray="3 3"/>
+            <text x="226" y="295" text-anchor="middle" class="sv-tag" fill="#a9d9c9">L1S1 配对</text>
+            <text x="42" y="321" class="sv-sub">从背靠背长/短曝光到行交织，</text>
+            <text x="42" y="337" class="sv-sub">再到压缩空闲的 LBMF —— 目标都是</text>
+            <text x="42" y="353" class="sv-sub">缩小两路之间的时间差。</text>
+
+            <!-- 小图例 -->
+            <g transform="translate(42,378)">
+              <circle cx="0" cy="0" r="4" fill="#9dd4f2"/><text x="9" y="4" class="sv-sub">模拟电压</text>
+              <circle cx="86" cy="0" r="4" fill="#e1a336"/><text x="95" y="4" class="sv-sub">电荷 / 高容量流</text>
+              <circle cx="210" cy="0" r="4" fill="#67c3a5"/><text x="219" y="4" class="sv-sub">数字 / 融合</text>
+            </g>
+          </svg>
+        </div>
+        <p class="hero-caption">示意链：收集 → 转移 → 电荷-电压 → 放大 → 量化 → 双流 → Fusion</p>
+      </div>
+    </section>
+
+    <!-- ============================== 总链路 ============================== -->
+    <section class="overview" id="chain" aria-labelledby="chain-title">
+      <div class="section-head">
+        <p class="kicker">LOGIC CHAIN · 一条链路，六个落点</p>
+        <h2 id="chain-title">先把读出链摊开：<em>每种技术到底改了哪一步？</em></h2>
+        <p class="section-lead">不管名字多复杂，电荷都要先被收集、转移到 FD 变成电压、放大、量化，再经过单流或双流进入 Fusion。下面这条链是整节课的“地图”，点击技术标签可以直接跳到对应关卡。</p>
+      </div>
+
+      <div class="chain-lab lab-card">
+        <div class="lab-head">
+          <div><span class="lab-chip">总览实验 · 走一遍读出链</span><h3>拖动入射光电子数，看每一步的数值怎样变</h3></div>
+          <div class="lab-hint">数值为教学示意；青色 = 饱和过量，标出普通像素会丢失的部分</div>
+        </div>
+
+        <div class="chain-controls">
+          <label class="slider-label" for="chain-slider"><span>入射光电子数 N<sub>ph</sub></span><b id="chain-slider-val">8,000 e-</b></label>
+          <input type="range" id="chain-slider" min="0" max="30000" step="200" value="8000">
+          <div class="mini-scale"><span>0</span><span>满阱 20,000 e-</span><span>30,000</span></div>
+          <button class="btn btn-small btn-primary" id="chain-play" type="button">播放一次读出 ▷</button>
+          <p class="chain-status" id="chain-status" aria-live="polite">链路正常：电荷 → 电压 → 放大 → 量化。</p>
+        </div>
+
+        <div class="chain-steps" id="chain-steps">
+          <article class="chain-card" data-step="0">
+            <span class="cc-no">01</span>
+            <div class="cc-icon">💧</div>
+            <h3>PD 收集</h3>
+            <p class="cc-role">光生电子攒在势阱里</p>
+            <div class="cc-value" id="chain-q">8,000 e-</div>
+            <div class="cc-meter"><i id="chain-pd-fill"></i></div>
+            <p class="cc-note" id="chain-overflow">未超过 PD 满阱 20,000 e-</p>
+            <button class="tech-chip chip-gold" type="button" data-target="lofic">LOFIC 在这里加副水箱</button>
+          </article>
+          <div class="chain-arrow" aria-hidden="true">→</div>
+          <article class="chain-card" data-step="1">
+            <span class="cc-no">02</span>
+            <div class="cc-icon">🚪</div>
+            <h3>TX 转移</h3>
+            <p class="cc-role">把电荷包送入 FD 节点</p>
+            <div class="cc-value" id="chain-transfer">8,000 e-</div>
+            <p class="cc-note">电荷的“搬家”是瞬时的；它还不是数字</p>
+          </article>
+          <div class="chain-arrow" aria-hidden="true">→</div>
+          <article class="chain-card" data-step="2">
+            <span class="cc-no">03</span>
+            <div class="cc-icon">🥛</div>
+            <h3>FD 转换</h3>
+            <p class="cc-role">电荷 → 电压：V = Q / C</p>
+            <div class="cc-value" id="chain-vfd">0.400 V</div>
+            <div class="cc-meter"><i id="chain-fd-fill"></i></div>
+            <p class="cc-note">电容 C 越小，每电子换出的电压越高</p>
+            <button class="tech-chip chip-blue" type="button" data-target="dcg">DCG 在这里换 C</button>
+          </article>
+          <div class="chain-arrow" aria-hidden="true">→</div>
+          <article class="chain-card" data-step="3">
+            <span class="cc-no">04</span>
+            <div class="cc-icon">📈</div>
+            <h3>模拟放大</h3>
+            <p class="cc-role">源极跟随器 + 列级 PGA</p>
+            <div class="cc-value" id="chain-vamp">1.60 V</div>
+            <p class="cc-note">放大的是电压；高/低增益可以并行</p>
+            <button class="tech-chip chip-gold" type="button" data-target="dag">DAG 在这里分两路</button>
+          </article>
+          <div class="chain-arrow" aria-hidden="true">→</div>
+          <article class="chain-card" data-step="4">
+            <span class="cc-no">05</span>
+            <div class="cc-icon">🪜</div>
+            <h3>ADC 量化</h3>
+            <p class="cc-role">把电压切成数字码</p>
+            <div class="cc-value" id="chain-dn">1638 DN</div>
+            <div class="cc-meter"><i id="chain-adc-fill"></i></div>
+            <p class="cc-note">12-bit：0 – 4095 DN，满量程 4 V</p>
+          </article>
+          <div class="chain-arrow" aria-hidden="true">→</div>
+          <article class="chain-card" data-step="5">
+            <span class="cc-no">06</span>
+            <div class="cc-icon">🔀</div>
+            <h3>输出 / Fusion</h3>
+            <p class="cc-role">单流直接出图；双流进入融合</p>
+            <div class="cc-value">1 或 2 路数据流</div>
+            <p class="cc-note">LBMF 不在单帧链路里，它改的是多帧时间轴</p>
+            <button class="tech-chip chip-mint" type="button" data-target="fusion">双串流 → Fusion</button>
+            <button class="tech-chip chip-blue" type="button" data-target="lbmf">LBMF 改时间轴</button>
+          </article>
+        </div>
+
+        <div class="formula-strip">
+          <span>一条公式串起来：</span>
+          <code>Q = η·N<sub>ph</sub></code><i>→</i>
+          <code>V<sub>FD</sub> = Q / C<sub>FD</sub></code><i>→</i>
+          <code>V<sub>amp</sub> = G · V<sub>FD</sub></code><i>→</i>
+          <code>DN = round(V<sub>amp</sub> / V<sub>ref</sub> × (2<sup>b</sup> − 1))</code>
+          <small>本页示意：CG = 50 µV/e-（C = 3.2 fF），G = 4，V<sub>ref</sub> = 4 V，12-bit ADC，PD 满阱 20,000 e-。</small>
+        </div>
+      </div>
+
+      <div class="three-sentences">
+        <div><span>单曝光</span><b>全部参数固定</b><p>上限是满阱 FWC，下限是读出噪声；两者被同一次曝光锁死。</p></div>
+        <div><span>DCG / DAG / LOFIC</span><b>一次曝光，两路互补</b><p>在电荷域、转换域或模拟域“留一手”，用高灵敏流管暗部、高容量流管亮部。</p></div>
+        <div><span>LBMF / 双串流 / Fusion</span><b>时间编排 + 数据融合</b><p>LBMF 在时间轴上压缩长短曝间隔；双串流负责搬运；Fusion 把两路合成一条 HDR 曲线。</p></div>
+      </div>
+    </section>
+
+    <!-- ============================== 第 1 关：单曝光 ============================== -->
+    <section class="chapter" id="single" aria-labelledby="single-title">
+      <header class="chapter-head">
+        <div class="chapter-index"><span>第 1 关</span><strong>01</strong></div>
+        <div>
+          <p class="kicker">SINGLE EXPOSURE · 一只水杯的物理上限</p>
+          <h2 id="single-title">单曝光：<em>调亮暗部</em>，常常就要牺牲高光</h2>
+          <p class="chapter-lead">光子落进光电二极管（PD），变成电子，攒在“水桶”里；曝光结束时，电荷经 TX 倒进浮置扩散节点（FD）这个“量杯”，再变成电压读出。问题是：水桶容量、量杯刻度、读出噪声，在同一次曝光里全是固定的。</p>
+        </div>
+      </header>
+
+      <div class="metaphor-strip">
+        <span class="metaphor-tag">本关比喻</span>
+        <div class="metaphor-item"><b>☀ 光子</b><span>雨滴</span></div><i>→</i>
+        <div class="metaphor-item"><b>🪣 PD</b><span>接雨水的桶（有容量上限）</span></div><i>→</i>
+        <div class="metaphor-item"><b>🥛 FD</b><span>把水量换成刻度的量杯</span></div><i>→</i>
+        <div class="metaphor-item"><b>📏 ADC</b><span>最终读出的刻度尺</span></div>
+      </div>
+
+      <div class="lab-card" id="single-lab">
+        <div class="lab-head">
+          <div><span class="lab-chip">实验 01 · 单曝光模拟</span><h3>拖动曝光倍率，看暗部与高光怎样此消彼长</h3></div>
+          <div class="lab-hint">青色描边 = 饱和截断 · 暗部颗粒 = 读出噪声 · 伪彩越亮 = 电子数越多</div>
+        </div>
+
+        <div class="single-grid">
+          <div class="scene-stack">
+            <div class="canvas-card">
+              <div class="canvas-cap"><b>单曝光拍到的画面</b><span id="single-status">曝光 1.00×</span></div>
+              <canvas id="single-canvas" width="320" height="160" aria-label="单曝光模拟图像：亮部饱和截断，暗部有噪声颗粒"></canvas>
+            </div>
+            <div class="canvas-card reference">
+              <div class="canvas-cap"><b>真实场景（理想 HDR 视图）</b><span>暗部 3 e- ↔ 太阳约 70,000 e-</span></div>
+              <canvas id="single-ref-canvas" width="320" height="160" aria-label="真实场景的理想 HDR 参考图像"></canvas>
+            </div>
+          </div>
+
+          <div class="lab-side">
+            <label class="slider-label" for="single-exposure"><span>曝光倍率</span><b id="single-exposure-val">1.00×</b></label>
+            <input type="range" id="single-exposure" min="0.2" max="1.5" step="0.05" value="1">
+            <div class="mini-scale"><span>短曝光：保高光，暗部更黑</span><span>长曝光：提暗部，高光溢出</span></div>
+
+            <div class="zone-cards">
+              <div class="zone-card">
+                <span>暗部阴影</span>
+                <b id="single-dark-q">3 e-</b>
+                <small id="single-dark-note">读出噪声占主导</small>
+              </div>
+              <div class="zone-card">
+                <span>中间调</span>
+                <b id="single-mid-q">300 e-</b>
+                <small id="single-mid-note">细节可用</small>
+              </div>
+              <div class="zone-card" id="single-sun-card">
+                <span>高光太阳</span>
+                <b id="single-sun-q">20,000 e-</b>
+                <small id="single-sun-note">已饱和截断</small>
+              </div>
+            </div>
+
+            <div class="stat-row">
+              <div><span>满阱 FWC</span><b>20,000 e-</b></div>
+              <div><span>读出噪声</span><b>5 e-</b></div>
+              <div><span>单曝光 DR</span><b>≈ 72 dB</b></div>
+            </div>
+            <p class="lab-footnote">动态范围 DR ≈ 20·log<sub>10</sub>(满阱 / 读出噪声)。真实场景约 87 dB，单曝光只有约 72 dB，所以要么暗部埋在噪声里，要么太阳被截断。</p>
+          </div>
+        </div>
+
+        <div class="curve-wrap">
+          <div class="curve-cap"><b>单曝光响应曲线（双对数）</b><span>横轴：入射光电子数 · 纵轴：读出的电子数 · 水平虚线 = 满阱 20,000 e-</span></div>
+          <div class="canvas-scroll">
+            <canvas id="single-curve" width="900" height="300" aria-label="单曝光响应曲线：输出在满阱 20000 电子处被截断"></canvas>
+          </div>
+        </div>
+
+        <div class="insight-box">
+          <b>关键直觉：</b>调长曝光可以让暗部的 3 e- 变大，但太阳的 70,000 e- 会先撞上 20,000 e- 的满阱；调短曝光能保住太阳，暗部又掉进 5 e- 的读出噪声里。<b>没有哪一种曝光能同时满足两端——这就是后面所有 HDR 技术要解决的问题。</b>
+        </div>
+
+        <div class="checkpoint">
+          <div class="checkpoint-head"><span class="cp-icon">?</span><div><b>追问 01</b><small>先抓住“上限”和“下限”这两个词</small></div></div>
+          <p class="question">在单曝光 CMOS 里，把曝光时间调长后太阳变成一片白，最根本的原因是？</p>
+          <div class="choices" data-question="single">
+            <button type="button" data-correct="false" data-why="调长曝光不会改变 ADC 位数；它只是让进入像素的电荷变多。">太阳太亮，超过了 ADC 的位数</button>
+            <button type="button" data-correct="true" data-why="调长曝光会增加暗部电荷，但太阳的电荷超过 PD/FD 的满阱容量，只能被截断。">太阳电荷超过满阱容量，被截断了</button>
+            <button type="button" data-correct="false" data-why="读出噪声主要限制暗部；高光变成纯白是上限（满阱）问题。">读出噪声把高光盖住了</button>
+          </div>
+          <div class="feedback" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== 第 2 关：DCG ============================== -->
+    <section class="chapter" id="dcg" aria-labelledby="dcg-title">
+      <header class="chapter-head">
+        <div class="chapter-index"><span>第 2 关</span><strong>02</strong></div>
+        <div>
+          <p class="kicker">DUAL CONVERSION GAIN · 同一份电荷，两种量杯</p>
+          <h2 id="dcg-title">DCG：<em>换量杯</em>，而不是把电荷搬两次</h2>
+          <p class="chapter-lead">DCG（Dual Conversion Gain，双转换增益）在像素内部给浮置扩散节点 FD 配一个可切换的电容：电容小 → 转换增益高（HCG），一点电荷就能换出高电压，适合暗部；电容大 → 转换增益低（LCG），能容纳更多电荷而不顶到电压上限，适合亮部。</p>
+        </div>
+      </header>
+
+      <div class="metaphor-strip">
+        <span class="metaphor-tag">本关比喻</span>
+        <div class="metaphor-item"><b>🥛 小量杯 C<sub>FD</sub> 小</b><span>HCG：液面涨得快，测毛毛雨很灵</span></div><i>→</i>
+        <div class="metaphor-item"><b>🫗 大量杯 C<sub>FD</sub> 大</b><span>LCG：装得多，测倾盆大雨不溢出</span></div><i>→</i>
+        <div class="metaphor-item"><b>🔀 同一场雨</b><span>同一次曝光，分别读出两路</span></div>
+      </div>
+
+      <div class="lab-card" id="dcg-lab">
+        <div class="lab-head">
+          <div><span class="lab-chip">实验 02 · DCG 双转换增益</span><h3>同一份电荷，HCG 与 LCG 各读出什么？</h3></div>
+          <div class="lab-hint">示意值：HCG 上限 4,000 e-、噪声 1.2 e-；LCG 上限 20,000 e-、噪声 8 e-；PD 满阱 20,000 e-</div>
+        </div>
+
+        <div class="lab-grid">
+          <div class="pixel-diagram dcg-diagram">
+            <div class="diagram-title"><span>像素内：同一个电荷包，两种 FD 电容</span></div>
+            <div class="fd-stage">
+              <div class="tank pd-tank">
+                <div class="tank-label">PD</div>
+                <div class="tank-body"><div class="tank-water" style="height:62%"></div></div>
+                <small>收集电荷 Q</small>
+              </div>
+              <div class="arrow-mini">→ <span>TX</span></div>
+              <div class="cup-zone" id="dcg-fd-cup">
+                <div class="fd-cup-big">
+                  <div class="cup-water" style="height:70%"></div>
+                  <span class="cup-tag">大电容 C<sub>LCG</sub></span>
+                </div>
+                <div class="fd-cup-small">
+                  <div class="cup-water" style="height:85%"></div>
+                  <span class="cup-tag">小电容 C<sub>HCG</sub></span>
+                </div>
+                <div class="fd-switch" aria-hidden="true"><i></i> S</div>
+                <div class="cup-base">FD · V = Q / C</div>
+              </div>
+            </div>
+            <div class="cap-switch">
+              <span>转换增益开关 S：</span>
+              <button type="button" class="seg-btn active" id="dcg-switch-hcg" aria-pressed="true">断开 = HCG（高灵敏）</button>
+              <button type="button" class="seg-btn" id="dcg-switch-lcg" aria-pressed="false">闭合 = LCG（高容量）</button>
+            </div>
+            <div class="dyn-facts">
+              <div><span>FD 电容</span><b id="dcg-dyn-c">1.6 fF</b></div>
+              <div><span>转换增益</span><b id="dcg-dyn-cg">100 µV/e-</b></div>
+              <div><span>FD 读出上限</span><b id="dcg-dyn-fd">4,000 e-</b></div>
+              <div><span>输入参考噪声</span><b id="dcg-dyn-rn">1.2 e-</b></div>
+            </div>
+            <p class="diagram-note">单曝光 DCG HDR 会把 HCG 与 LCG <b>都读出来</b>，不是在两者里二选一。具体读出时序和抗溢出细节随机型不同，这里只保留核心逻辑。</p>
+          </div>
+
+          <div class="controls-panel">
+            <label class="slider-label" for="dcg-exposure"><span>场景曝光倍率</span><b id="dcg-exposure-val">1.00×</b></label>
+            <input type="range" id="dcg-exposure" min="0.25" max="1.5" step="0.05" value="1">
+            <div class="mini-scale"><span>低曝光</span><span>高曝光</span></div>
+
+            <div class="stream-list">
+              <div class="stream-card stream-a">
+                <span class="stream-badge">流 A</span>
+                <div><b>HCG 高转换增益</b><small>小电容 · 100 µV/e- · 读出上限 4,000 e- · 噪声 1.2 e-</small></div>
+                <strong id="dcg-hcg-count">0%</strong>
+              </div>
+              <div class="stream-card stream-b">
+                <span class="stream-badge">流 B</span>
+                <div><b>LCG 低转换增益</b><small>大电容 · 20 µV/e- · 读出上限 20,000 e- · 噪声 8 e-</small></div>
+                <strong id="dcg-lcg-count">0%</strong>
+              </div>
+            </div>
+
+            <div class="stat-row">
+              <div><span>HCG 单流 DR</span><b>≈ 70 dB</b></div>
+              <div><span>LCG 单流 DR</span><b>≈ 68 dB</b></div>
+              <div><span>DCG 融合 DR</span><b>≈ 84 dB</b></div>
+            </div>
+            <p class="lab-footnote">DCG 把“低噪声下限”和“高容量上限”拼在同一个 readout 范围里（约 1.2 e- – 20,000 e-）；但它<b>不能突破 PD 的 20,000 e- 满阱</b>，所以示例里超过 20,000 e- 的太阳仍会被截断。</p>
+          </div>
+        </div>
+
+        <div class="preview-row three">
+          <div class="canvas-card">
+            <div class="canvas-cap"><b>流 A · HCG</b><span id="dcg-hcg-cap">4,000 e- 以上截断</span></div>
+            <canvas id="dcg-hcg-canvas" width="320" height="160" aria-label="HCG 高转换增益流模拟画面，亮部容易饱和"></canvas>
+            <p class="canvas-note">暗部干净，但 4,000 e- 以上顶到 FD 读出上限。</p>
+          </div>
+          <div class="canvas-card">
+            <div class="canvas-cap"><b>流 B · LCG</b><span id="dcg-lcg-cap">20,000 e- 以上截断</span></div>
+            <canvas id="dcg-lcg-canvas" width="320" height="160" aria-label="LCG 低转换增益流模拟画面，可容纳更多电荷但暗部噪声更大"></canvas>
+            <p class="canvas-note">亮部能多装 5 倍电荷，但转换增益低、暗部噪声更明显。</p>
+          </div>
+          <div class="canvas-card featured">
+            <div class="canvas-cap"><b>DCG 双流融合</b><span id="dcg-fused-cap">暗取 HCG · 亮取 LCG</span></div>
+            <canvas id="dcg-fused-canvas" width="320" height="160" aria-label="DCG 双流融合后的模拟画面，暗部低噪声且亮部未截断"></canvas>
+            <p class="canvas-note">暗部沿用 HCG 的低噪声，亮部切到 LCG；超过 PD 满阱 20,000 e- 的太阳仍截断。</p>
+          </div>
+        </div>
+
+        <div class="curve-wrap">
+          <div class="curve-cap"><b>DCG 响应曲线（双对数）</b><span>蓝 = HCG · 金 = LCG · 绿色粗线 = 融合后选择；拐点约 4,000 e-</span></div>
+          <div class="canvas-scroll">
+            <canvas id="dcg-curve" width="900" height="300" aria-label="DCG 响应曲线：HCG 在 4000 电子饱和，LCG 在 20000 电子饱和，融合曲线先走 HCG 再走 LCG"></canvas>
+          </div>
+        </div>
+
+        <div class="mini-notes">
+          <div><b>作用点</b><span>像素内 · 电荷→电压转换（FD 电容）</span></div>
+          <div><b>曝光方式</b><span>单曝光双读 / 自适应选择；无运动伪影</span></div>
+          <div><b>核心收益</b><span>同时照顾暗部噪声与亮部容量，DR 约 70 / 68 → 84 dB</span></div>
+          <div><b>边界</b><span>PD 满阱不变；超出 PD 上限的高光仍会丢失</span></div>
+        </div>
+
+        <div class="checkpoint">
+          <div class="checkpoint-head"><span class="cp-icon">?</span><div><b>追问 02</b><small>DCG 改的是电容，不是像素面积</small></div></div>
+          <p class="question">DCG（双转换增益）的核心动作是什么？</p>
+          <div class="choices" data-question="dcg">
+            <button type="button" data-correct="false" data-why="DCG 不改 PD 的感光面积；它改的是 FD 节点的电容。">把光电二极管做得更大</button>
+            <button type="button" data-correct="true" data-why="FD 电容小 → 转换增益高；电容大 → 容量大。同一份电荷通过不同 C 转换，得到互补的两路。">切换 FD 电容，改变电荷-电压转换增益</button>
+            <button type="button" data-correct="false" data-why="提高 ADC 位数属于量化环节，不是 DCG 的机制。">把 ADC 从 12-bit 升到 16-bit</button>
+          </div>
+          <div class="feedback" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== 第 3 关：DAG ============================== -->
+    <section class="chapter" id="dag" aria-labelledby="dag-title">
+      <header class="chapter-head">
+        <div class="chapter-index"><span>第 3 关</span><strong>03</strong></div>
+        <div>
+          <p class="kicker">DUAL ANALOG GAIN · 同一电压，两路放大</p>
+          <h2 id="dag-title">DAG：<em>像素外分叉</em>，放大同一份电压</h2>
+          <p class="chapter-lead">DAG（Dual Analog Gain，双模拟增益）不在像素里加电容，而是在信号离开像素之后、ADC 之前，把同一份 FD 电压送进两条模拟增益不同的通路：高增益通路放大弱信号，低增益通路保留大信号。两路量化后再交给 Fusion。</p>
+        </div>
+      </header>
+
+      <div class="metaphor-strip">
+        <span class="metaphor-tag">本关比喻</span>
+        <div class="metaphor-item"><b>🗣 FD 的电压</b><span>同一句“话”</span></div><i>→</i>
+        <div class="metaphor-item"><b>📢 高增益 ×8</b><span>大声复述给 ADC 听（暗部清楚）</span></div><i>→</i>
+        <div class="metaphor-item"><b>🤫 低增益 ×1</b><span>原声保留，不破音（高光不溢出）</span></div>
+      </div>
+
+      <div class="lab-card" id="dag-lab">
+        <div class="lab-head">
+          <div><span class="lab-chip">实验 03 · DAG 双模拟增益</span><h3>同一份 FD 电压，经过 ×8 与 ×1 两条通路</h3></div>
+          <div class="lab-hint">示意值：HGA 等效上限 2,500 e-、噪声 1.5 e-；LGA 上限 20,000 e-、噪声 10 e-；PD 满阱 20,000 e-</div>
+        </div>
+
+        <div class="lab-grid">
+          <div class="pixel-diagram dag-diagram">
+            <div class="diagram-title"><span>像素外：一份 FD 电压，两条模拟增益通路</span></div>
+            <div class="dag-flow">
+              <div class="dag-node">
+                <b>PD → FD</b>
+                <small>电荷 → 电压<br>V<sub>FD</sub> 固定一份</small>
+              </div>
+              <div class="dag-fork">
+                <span class="fork-line"></span>
+                <span class="fork-label">分叉</span>
+              </div>
+              <div class="dag-branches">
+                <div class="dag-branch branch-a">
+                  <span class="b-tag">高增益 HGA ×8</span>
+                  <small>弱信号放大 → 噪声占比小<br>等效上限 2,500 e-</small>
+                  <i class="mini-amp">×8</i>
+                </div>
+                <div class="dag-branch branch-b">
+                  <span class="b-tag">低增益 LGA ×1</span>
+                  <small>保留大信号 → 不顶满 ADC<br>上限 20,000 e-</small>
+                  <i class="mini-amp">×1</i>
+                </div>
+              </div>
+              <div class="dag-merge">
+                <span>→</span>
+                <div><b>ADC_H / ADC_L</b><small>两路数字流 → Fusion</small></div>
+              </div>
+            </div>
+            <p class="diagram-note">DAG 只改变<b>放大倍数</b>，不改 FD 的 C，也不改 PD 的满阱。两路读的是同一份电荷；如果电荷在像素里已经满阱溢出，后级放大再大都救不回来。</p>
+          </div>
+
+          <div class="controls-panel">
+            <label class="slider-label" for="dag-exposure"><span>场景曝光倍率</span><b id="dag-exposure-val">1.00×</b></label>
+            <input type="range" id="dag-exposure" min="0.25" max="1.5" step="0.05" value="1">
+            <div class="mini-scale"><span>低曝光</span><span>高曝光</span></div>
+            <div class="stream-list">
+              <div class="stream-card stream-a">
+                <span class="stream-badge">流 A</span>
+                <div><b>HGA 高模拟增益 ×8</b><small>低噪声 · 等效上限 2,500 e- · 噪声 1.5 e-</small></div>
+                <strong id="dag-hga-count">0%</strong>
+              </div>
+              <div class="stream-card stream-b">
+                <span class="stream-badge">流 B</span>
+                <div><b>LGA 低模拟增益 ×1</b><small>大信号不溢出 · 上限 20,000 e- · 噪声 10 e-</small></div>
+                <strong id="dag-lga-count">0%</strong>
+              </div>
+            </div>
+            <div class="stat-row">
+              <div><span>HGA 单流 DR</span><b>≈ 64 dB</b></div>
+              <div><span>LGA 单流 DR</span><b>≈ 66 dB</b></div>
+              <div><span>DAG 融合 DR</span><b>≈ 82 dB</b></div>
+            </div>
+            <p class="lab-footnote" id="dag-warn">提示：太阳区域超过 PD 满阱 20,000 e-，两路融合后仍会被截断——这正是 DAG 与 LOFIC 的分界线。</p>
+          </div>
+        </div>
+
+        <div class="preview-row three">
+          <div class="canvas-card">
+            <div class="canvas-cap"><b>流 A · HGA ×8</b><span id="dag-hga-cap">2,500 e- 以上截断</span></div>
+            <canvas id="dag-hga-canvas" width="320" height="160" aria-label="HGA 高模拟增益流画面：暗部噪声低，亮部容易饱和"></canvas>
+            <p class="canvas-note">暗部信噪比好，但高增益更早顶到 ADC 满量程。</p>
+          </div>
+          <div class="canvas-card">
+            <div class="canvas-cap"><b>流 B · LGA ×1</b><span id="dag-lga-cap">20,000 e- 以上截断</span></div>
+            <canvas id="dag-lga-canvas" width="320" height="160" aria-label="LGA 低模拟增益流画面：高光保留较好，暗部噪声更大"></canvas>
+            <p class="canvas-note">高光容量大，但低增益下读出噪声折算到输入端更大。</p>
+          </div>
+          <div class="canvas-card featured">
+            <div class="canvas-cap"><b>DAG 双流融合</b><span id="dag-fused-cap">暗取 HGA · 亮取 LGA</span></div>
+            <canvas id="dag-fused-canvas" width="320" height="160" aria-label="DAG 双流融合后的画面"></canvas>
+            <p class="canvas-note">效果与 DCG 类似，但机制在像素外：不占像素面积，也救不回已在像素内饱和的电荷。</p>
+          </div>
+        </div>
+
+        <div class="curve-wrap">
+          <div class="curve-cap"><b>DAG 响应曲线（双对数）</b><span>蓝 = HGA · 金 = LGA · 绿色粗线 = 融合；拐点约 2,500 e-</span></div>
+          <div class="canvas-scroll">
+            <canvas id="dag-curve" width="900" height="300" aria-label="DAG 响应曲线：HGA 在 2500 电子饱和，LGA 在 20000 电子饱和"></canvas>
+          </div>
+        </div>
+
+        <div class="mini-notes">
+          <div><b>作用点</b><span>像素外 · 模拟读出放大（列级 PGA / 双 ADC）</span></div>
+          <div><b>曝光方式</b><span>单曝光双路模拟放大；无运动伪影</span></div>
+          <div><b>核心收益</b><span>不占像素面积，增益比可以做大，适合小像素</span></div>
+          <div><b>边界</b><span>两路共享同一 FD/PD 满阱；已饱和的电荷无法恢复；模拟链路功耗更高</span></div>
+        </div>
+
+        <div class="checkpoint">
+          <div class="checkpoint-head"><span class="cp-icon">?</span><div><b>追问 03</b><small>先问“在哪里做”，再问“能不能救回饱和”</small></div></div>
+          <p class="question">DAG 与 DCG 最关键的区别是什么？</p>
+          <div class="choices" data-question="dag">
+            <button type="button" data-correct="false" data-why="LOFIC 才负责接住超过 PD 满阱的溢流电荷；DAG 和 DCG 都受 PD 满阱限制。">DAG 在像素里加了溢流电容</button>
+            <button type="button" data-correct="true" data-why="DCG 改像素内 FD 的电容（转换增益）；DAG 是在信号离开像素之后，用高/低两路模拟增益放大同一份电压，不改变像素内满阱。">DCG 改 FD 电容，DAG 改后级模拟增益</button>
+            <button type="button" data-correct="false" data-why="两者都可以是单曝光；区别不在曝光次数，而在作用位置。">DAG 需要拍两帧再融合</button>
+          </div>
+          <div class="feedback" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== 第 4 关：LOFIC ============================== -->
+    <section class="chapter" id="lofic" aria-labelledby="lofic-title">
+      <header class="chapter-head">
+        <div class="chapter-index"><span>第 4 关</span><strong>04</strong></div>
+        <div>
+          <p class="kicker">LOFIC · 给像素加一个“副水箱”</p>
+          <h2 id="lofic-title">LOFIC：<em>装不下的电荷</em>，先倒进副水箱</h2>
+          <p class="chapter-lead">LOFIC（Lateral Overflow Integration Capacitor，横向溢流积分电容）在像素内给光电二极管旁边接了一个大电容。曝光时 PD 先装；PD 快满时，多余电子通过溢流口流入 LOFIC 电容继续积分。一次曝光结束，PD 信号和溢流信号都还在，融合时把它们加起来，就突破了原 PD 满阱的上限。</p>
+        </div>
+      </header>
+
+      <div class="metaphor-strip">
+        <span class="metaphor-tag">本关比喻</span>
+        <div class="metaphor-item"><b>🪣 PD 主水桶</b><span>小而灵敏，先接雨</span></div><i>→</i>
+        <div class="metaphor-item"><b>🚰 溢流口</b><span>水满了自动往外流</span></div><i>→</i>
+        <div class="metaphor-item"><b>🛢 LOFIC 副水箱</b><span>容量大，专门接溢出的雨</span></div><i>→</i>
+        <div class="metaphor-item"><b>➕ 两路相加</b><span>主桶 + 副水箱 = 总水量</span></div>
+      </div>
+
+      <div class="lab-card" id="lofic-lab">
+        <div class="lab-head">
+          <div><span class="lab-chip">实验 04 · LOFIC 溢流积分</span><h3>拖动入射光电子数，看主桶装满后流进副水箱</h3></div>
+          <div class="lab-hint">示意值：PD 满阱 5,000 e- · LOFIC 容量 100,000 e- · 总容量 105,000 e-</div>
+        </div>
+
+        <div class="lab-grid">
+          <div class="pixel-diagram lofic-diagram">
+            <div class="diagram-title"><span>像素内：主水桶 PD + 溢流口 + LOFIC 副水箱</span></div>
+            <div class="tank-stage">
+              <div class="tank-wrap">
+                <div class="big-tank pd" id="lofic-pd-tank">
+                  <div class="big-tank-fill" id="lofic-pd-fill"></div>
+                  <span class="big-tank-label">PD<small>5,000 e-</small></span>
+                </div>
+                <div class="tank-name">主桶 · 高灵敏</div>
+              </div>
+              <div class="overflow-pipe" id="lofic-pipe" aria-hidden="true">
+                <span class="pipe-arrow">→ → →</span>
+                <small>溢流口</small>
+              </div>
+              <div class="tank-wrap">
+                <div class="big-tank lofic" id="lofic-cap-tank">
+                  <div class="big-tank-fill" id="lofic-tank-fill"></div>
+                  <span class="big-tank-label">LOFIC<small>100,000 e-</small></span>
+                </div>
+                <div class="tank-name">副水箱 · 大容量</div>
+              </div>
+            </div>
+            <div class="stage-line" id="lofic-stage" aria-live="polite">① PD 独立收集：还没装满主桶</div>
+
+            <label class="slider-label" for="lofic-q"><span>单像素入射光电子数 Q<sub>in</sub></span><b id="lofic-q-val">30,000 e-</b></label>
+            <input type="range" id="lofic-q" min="0" max="120000" step="1000" value="30000">
+            <div class="mini-scale"><span>0</span><span>PD 满 5,000</span><span>总容量 105,000</span></div>
+
+            <div class="lofic-readouts">
+              <div><span>PD 读出</span><b id="lofic-pd-val">5,000 e-</b></div>
+              <div><span>LOFIC 溢流读出</span><b id="lofic-ov-val">25,000 e-</b></div>
+              <div class="total"><span>融合总电荷</span><b id="lofic-total-val">30,000 e-</b></div>
+            </div>
+            <p class="diagram-note">读出的核心差别：DCG/DAG 两路是同一份电荷的两种“看法”，只能选一个或混合；LOFIC 的低光路和高光路记录的是<b>不同部分的电荷</b>，融合时是<b>相加</b>。</p>
+          </div>
+
+          <div class="controls-panel">
+            <div class="preview-row two stacked">
+              <div class="canvas-card">
+                <div class="canvas-cap"><b>仅 PD 路径</b><span>5,000 e- 以上全截断</span></div>
+                <canvas id="lofic-pd-canvas" width="320" height="160" aria-label="仅使用 PD 路径的模拟画面：亮部大面积截断"></canvas>
+                <p class="canvas-note">没有 LOFIC：满阱只有 5,000 e-，亮窗与太阳都变成一片青框白斑。</p>
+              </div>
+              <div class="canvas-card featured">
+                <div class="canvas-cap"><b>LOFIC：PD + 溢流融合</b><span>总容量 105,000 e-</span></div>
+                <canvas id="lofic-fused-canvas" width="320" height="160" aria-label="LOFIC 融合后的画面：暗部干净且太阳高光保留"></canvas>
+                <p class="canvas-note">低光只走 PD 高灵敏路径；高光把 PD 与 LOFIC 电荷相加，太阳也留下了细节。</p>
+              </div>
+            </div>
+            <div class="stat-row">
+              <div><span>PD 路径噪声</span><b>1.5 e-</b></div>
+              <div><span>总满阱</span><b>105,000 e-</b></div>
+              <div><span>融合 DR</span><b>≈ 97 dB</b></div>
+            </div>
+            <p class="lab-footnote">LOFIC 主攻“上限”（接住高光），常与 DCG 搭配：用 DCG 压低暗部噪声下限，用 LOFIC 抬高总容量。<b>仍是单曝光，几乎没有运动伪影。</b></p>
+          </div>
+        </div>
+
+        <div class="curve-wrap">
+          <div class="curve-cap"><b>LOFIC 响应曲线（双对数）</b><span>蓝 = 仅 PD · 金 = LOFIC 溢流信号 · 绿 = 融合总电荷（PD + LOFIC）；竖直虚线 = 当前 Q<sub>in</sub></span></div>
+          <div class="canvas-scroll">
+            <canvas id="lofic-curve" width="900" height="300" aria-label="LOFIC 响应曲线：PD 在 5000 电子饱和，溢流信号继续增长，融合后总容量 105000 电子"></canvas>
+          </div>
+        </div>
+
+        <div class="mini-notes">
+          <div><b>作用点</b><span>像素内 · 电荷收集阶段（新增溢流电容）</span></div>
+          <div><b>曝光方式</b><span>单曝光；无帧间运动伪影</span></div>
+          <div><b>核心收益</b><span>实打实抬高满阱容量，高光信息不丢，DR 可到 100 dB 量级</span></div>
+          <div><b>主要代价</b><span>像素内电容/晶体管占面积，工艺与读出时序更复杂，拐点需要标定</span></div>
+        </div>
+
+        <div class="checkpoint">
+          <div class="checkpoint-head"><span class="cp-icon">?</span><div><b>追问 04</b><small>把“上限”和“下限”分开想</small></div></div>
+          <p class="question">关于 LOFIC 与 DCG 的关系，哪一种说法最准确？</p>
+          <div class="choices" data-question="lofic">
+            <button type="button" data-correct="false" data-why="它们不冲突：LOFIC 扩展高光容量，DCG 优化暗部读出噪声，很多设计会把两者组合。">LOFIC 会完全替代 DCG</button>
+            <button type="button" data-correct="true" data-why="LOFIC 用溢流电容接住超过 PD 满阱的电荷，抬高上限；DCG 用高转换增益改善读出噪声下限。两者互补，可同时使用。">LOFIC 主攻高光容量上限，DCG 主攻低噪声下限，可互补</button>
+            <button type="button" data-correct="false" data-why="LOFIC 是单曝光像素内技术，不是多帧融合；它不需要靠长短曝光来扩展动态范围。">两者都是多帧曝光时序技术</button>
+          </div>
+          <div class="feedback" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== 第 5 关：LBMF ============================== -->
+    <section class="chapter" id="lbmf" aria-labelledby="lbmf-title">
+      <header class="chapter-head">
+        <div class="chapter-index"><span>第 5 关</span><strong>05</strong></div>
+        <div>
+          <p class="kicker">LBMF · 不动像素，改时间轴</p>
+          <h2 id="lbmf-title">LBMF：<em>把长、短曝光之间的空档压短</em></h2>
+          <p class="chapter-lead">DCG、DAG、LOFIC 都在空间（像素/电路）里做文章；LBMF 属于另一条路线——<b>多帧时序</b>。它用一次长曝光保暗部、一次短曝光保高光，再融合成一张 HDR 图。关键优化是：压缩长、短曝光之间的空闲/消隐时间，让两帧尽可能贴近，从而减少运动鬼影、提升效率。</p>
+        </div>
+      </header>
+
+      <div class="metaphor-strip">
+        <span class="metaphor-tag">本关比喻</span>
+        <div class="metaphor-item"><b>📸 顺序多帧</b><span>拍一张长曝，等半天，再拍一张短曝</span></div><i>→</i>
+        <div class="metaphor-item"><b>🧵 DOL 行交织</b><span>每一行长曝完立刻接短曝，逐行错开</span></div><i>→</i>
+        <div class="metaphor-item"><b>⚡ LBMF 低空闲突发</b><span>长/短帧紧凑成对，空档尽量小</span></div>
+      </div>
+
+      <div class="lab-card" id="lbmf-lab">
+        <div class="lab-head">
+          <div><span class="lab-chip">实验 05 · 多帧 HDR 时序</span><h3>切换三种时序，拖动运动速度看鬼影风险</h3></div>
+          <div class="lab-hint">示意时序，非传感器规格 · 金色 = 长曝 · 蓝色 = 短曝 · 斜纹 = 读出/转移 · 点线 = 空闲/消隐</div>
+        </div>
+
+        <div class="timeline-controls">
+          <div class="seg-group" role="group" aria-label="时序模式">
+            <button type="button" class="seg-btn lbmf-mode active" data-mode="seq" aria-pressed="true">传统顺序多帧</button>
+            <button type="button" class="seg-btn lbmf-mode" data-mode="dol" aria-pressed="false">DOL 行交织</button>
+            <button type="button" class="seg-btn lbmf-mode" data-mode="lbmf" aria-pressed="false">LBMF 低空闲突发</button>
+          </div>
+          <button type="button" class="btn btn-small btn-ghost" id="lbmf-play">⏸ 暂停动画</button>
+          <label class="timeline-speed" for="lbmf-speed"><span>运动速度</span><input type="range" id="lbmf-speed" min="0" max="100" step="1" value="45"><b id="lbmf-speed-val">45</b></label>
+        </div>
+
+        <div class="canvas-scroll timeline-scroll">
+          <canvas id="lbmf-timeline" width="920" height="312" aria-label="三种多帧 HDR 时序对比动画：传统顺序多帧、DOL 行交织、LBMF 低空闲突发"></canvas>
+        </div>
+
+        <div class="lbmf-stats">
+          <div class="stat-card"><span>长曝结束 → 短曝开始</span><b id="lbmf-gap">4.0</b><small>示意时间单位</small></div>
+          <div class="stat-card"><span>运动鬼影风险</span><b id="lbmf-risk">中</b><small>速度 × 时间差</small></div>
+          <div class="stat-card"><span>读出 / 缓存复杂度</span><b id="lbmf-complexity">低</b><small>行缓存、配对、接口</small></div>
+        </div>
+
+        <div class="mode-explain" id="lbmf-desc">
+          <b>传统顺序多帧：</b>先完整拍完一帧长曝光并读出，再等待一段时间，接着拍短曝光。长、短曝光之间隔着一个读出加空闲时间，场景里一动，两帧物体位置就对不上，融合后容易出现鬼影。
+        </div>
+
+        <div class="mini-notes">
+          <div><b>作用点</b><span>时间轴 · 曝光/读出时序 + 帧配对</span></div>
+          <div><b>曝光方式</b><span>多帧（长 + 短或更多）；不是像素内单曝光</span></div>
+          <div><b>核心收益</b><span>压缩帧间空档可显著降低运动鬼影；LBMF 比完整行交织更简洁省功耗</span></div>
+          <div><b>边界</b><span>仍存在时间差；融合前常需要对齐/去鬼影；定义随平台而异（也见 iZoom 2DOL / Low Blanking Multi-Frame 等写法）</span></div>
+        </div>
+
+        <div class="insight-box">
+          <b>别混淆：</b>DCG / DAG / LOFIC 是“<b>一次曝光、两路信号</b>”；LBMF（以及 DOL）是“<b>两次曝光、两路流</b>”。前者靠像素/电路，后者靠<b>时间编排</b>。LBMF 的两路长/短帧最终仍然要交给双串流 + Fusion 来合并。
+        </div>
+
+        <div class="checkpoint">
+          <div class="checkpoint-head"><span class="cp-icon">?</span><div><b>追问 05</b><small>先分清“空间域”还是“时间域”</small></div></div>
+          <p class="question">LBMF（低空闲多帧融合）属于哪一类技术？</p>
+          <div class="choices" data-question="lbmf">
+            <button type="button" data-correct="false" data-why="像素内增加溢流电容是 LOFIC；LBMF 不改变像素里的容器。">像素内增加一个溢流电容</button>
+            <button type="button" data-correct="true" data-why="LBMF 仍然是多帧长短曝光，只是通过更紧凑的时序/配对缩短两帧间隔，从而降低鬼影并提高效率；它属于时间域的 HDR 编排。">多帧曝光时序：通过压缩长/短曝光间隔来降低鬼影</button>
+            <button type="button" data-correct="false" data-why="切换 FD 电容改变转换增益是 DCG；LBMF 不动 FD。">切换 FD 电容改变转换增益</button>
+          </div>
+          <div class="feedback" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== 第 6 关：双串流 + Fusion ============================== -->
+    <section class="chapter" id="fusion" aria-labelledby="fusion-title">
+      <header class="chapter-head">
+        <div class="chapter-index"><span>第 6 关</span><strong>06</strong></div>
+        <div>
+          <p class="kicker">DUAL STREAM &amp; FUSION · 两路信号怎样变成一条曲线</p>
+          <h2 id="fusion-title">双串流：<em>两路先对齐</em>，再逐像素 Fusion</h2>
+          <p class="chapter-lead">“双串流”不是某一种像素结构，而是把两路在时间或空间上对齐的图像流——HCG/LCG、HGA/LGA、PD/LOFIC、长曝/短曝——一起送给后端，由 Fusion 逐像素归一化、判断、混合或相加，最终输出一张 HDR 图。代价是约 2 倍数据量，以及阈值、色彩和配准的标定工作。</p>
+        </div>
+      </header>
+
+      <div class="lab-card" id="fusion-lab">
+        <div class="lab-head">
+          <div><span class="lab-chip">实验 06 · 双串流 + Fusion 逻辑</span><h3>选择两路流的来源，拖动阈值看融合决策图</h3></div>
+          <div class="lab-hint" id="fusion-hint">蓝 = 选高灵敏流 A · 金 = 选高容量流 B · 绿 = 交叠区混合 · 红 = 两路都饱和</div>
+        </div>
+
+        <div class="fusion-top">
+          <div class="seg-group fusion-modes" role="group" aria-label="双串流来源">
+            <button type="button" class="seg-btn fusion-mode active" data-mode="dcg" aria-pressed="true">DCG 双流</button>
+            <button type="button" class="seg-btn fusion-mode" data-mode="dag" aria-pressed="false">DAG 双流</button>
+            <button type="button" class="seg-btn fusion-mode" data-mode="lofic" aria-pressed="false">LOFIC 双流</button>
+            <button type="button" class="seg-btn fusion-mode" data-mode="ls" aria-pressed="false">长短曝双流</button>
+          </div>
+          <p class="fusion-mode-note" id="fusion-mode-note">DCG：HCG 与 LCG 来自同一份电荷、同一次曝光 → 天然对齐，不需要去鬼影。</p>
+        </div>
+
+        <div class="fusion-controls">
+          <div class="control-block">
+            <label class="slider-label" for="fusion-exposure"><span>场景曝光倍率</span><b id="fusion-exposure-val">1.00×</b></label>
+            <input type="range" id="fusion-exposure" min="0.4" max="1.5" step="0.05" value="1">
+          </div>
+          <div class="control-block cond-select" id="fusion-threshold-block">
+            <label class="slider-label" for="fusion-threshold"><span>融合阈值 T（占流 A 上限）</span><b id="fusion-threshold-val">85%</b></label>
+            <input type="range" id="fusion-threshold" min="30" max="100" step="5" value="85">
+          </div>
+          <div class="control-block cond-select" id="fusion-blend-block">
+            <label class="slider-label" for="fusion-blend"><span>交叠平滑区 W</span><b id="fusion-blend-val">8%</b></label>
+            <input type="range" id="fusion-blend" min="0" max="25" step="1" value="8">
+          </div>
+        </div>
+
+        <div class="fusion-preview-grid">
+          <div class="canvas-card stream-a-card">
+            <div class="canvas-cap"><b id="fusion-a-title">流 A · HCG 高灵敏</b><span id="fusion-a-sub">上限 4,000 e-</span></div>
+            <canvas id="fusion-a-canvas" width="320" height="160" aria-label="流 A 高灵敏图像"></canvas>
+            <p class="canvas-note" id="fusion-a-clip">饱和像元：0%</p>
+          </div>
+          <div class="canvas-card stream-b-card">
+            <div class="canvas-cap"><b id="fusion-b-title">流 B · LCG 高容量</b><span id="fusion-b-sub">上限 20,000 e-</span></div>
+            <canvas id="fusion-b-canvas" width="320" height="160" aria-label="流 B 高容量图像"></canvas>
+            <p class="canvas-note" id="fusion-b-clip">饱和像元：0%</p>
+          </div>
+          <div class="canvas-card featured">
+            <div class="canvas-cap"><b>Fusion 输出</b><span id="fusion-fused-title">暗取 A · 亮取 B</span></div>
+            <canvas id="fusion-fused-canvas" width="320" height="160" aria-label="Fusion 融合后的 HDR 图像"></canvas>
+            <p class="canvas-note" id="fusion-fused-clip">融合后饱和像元：0%</p>
+          </div>
+          <div class="canvas-card map-card">
+            <div class="canvas-cap"><b>逐像素决策图</b><span>颜色 = 实际选用了哪一路</span></div>
+            <canvas id="fusion-map-canvas" width="320" height="160" aria-label="逐像素融合决策图"></canvas>
+            <div class="map-legend">
+              <span><i class="lg-a"></i>流 A</span>
+              <span><i class="lg-b"></i>流 B</span>
+              <span id="fusion-lg-mix"><i class="lg-mix"></i>混合</span>
+              <span id="fusion-lg-sat"><i class="lg-sat"></i>都饱和</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="fusion-stats stat-row">
+          <div><span>等效满阱</span><b id="fusion-fwc">20,000 e-</b></div>
+          <div><span>暗部噪声参考</span><b id="fusion-noise">1.2 e-</b></div>
+          <div><span>示意 DR</span><b id="fusion-dr">≈ 84 dB</b></div>
+          <div><span id="fusion-b-use-label">选 B / 混合像元占比</span><b id="fusion-b-use">0%</b></div>
+        </div>
+
+        <div class="fusion-detail-grid">
+          <div class="code-card">
+            <div class="code-title"><span>Fusion 伪代码</span><small id="fusion-code-title">阈值选通 + 交叠混合</small></div>
+            <pre id="fusion-code"><code></code></pre>
+          </div>
+          <div class="detail-card">
+            <h4>为什么需要 Fusion，而不是直接拼接？</h4>
+            <ul>
+              <li><b>归一化：</b>两路转换增益/模拟增益/曝光时间不同，必须先乘回比例、对齐到同一电子数尺度。</li>
+              <li><b>暗部用高灵敏流：</b>信号更大，后级噪声占比更小；<b>亮部用高容量流：</b>避免饱和截断。</li>
+              <li><b>交叠区平滑：</b>硬切换会在阈值附近留下亮度台阶，通常用权重渐变过渡。</li>
+              <li><b>LOFIC 例外：</b>两路是电荷的不同部分，融合是<b>相加</b>而不是二选一；拐点需要标定。</li>
+              <li><b>代价：</b>双流约 2× 带宽/存储；不同通道的噪声、色彩与对齐都要额外处理。</li>
+            </ul>
+            <p class="detail-foot" id="fusion-detail">当前模式：DCG 双流。两路来自同一曝光、同一电荷，对齐最好，但两路都无法恢复超过 PD 满阱 20,000 e- 的太阳。</p>
+          </div>
+        </div>
+
+        <div class="mini-notes">
+          <div><b>作用点</b><span>读出接口 + ISP Fusion（MIPI 双虚拟通道 / 行打包 / 像素内融合）</span></div>
+          <div><b>本质</b><span>不是像素结构，而是“两路对齐数据 + 逐像素合并算法”</span></div>
+          <div><b>核心收益</b><span>把 DCG/DAG/LOFIC/长短曝的两路信号变成一张 HDR 图</span></div>
+          <div><b>代价</b><span>约 2× 数据量、阈值/增益/色彩标定、长短曝还需对齐与去鬼影</span></div>
+        </div>
+
+        <div class="checkpoint">
+          <div class="checkpoint-head"><span class="cp-icon">?</span><div><b>追问 06</b><small>最后把“选”与“加”分清楚</small></div></div>
+          <p class="question">双串流 Fusion 时，暗部通常优先采用哪一路？为什么？</p>
+          <div class="choices" data-question="fusion">
+            <button type="button" data-correct="false" data-why="低增益/高容量流在暗部信号小，折算到输入端的噪声更大，通常留给亮部。">高容量 / 低增益流，因为它能装更多电荷</button>
+            <button type="button" data-correct="true" data-why="高灵敏流（HCG / HGA / PD 高灵敏路径 / 长曝）在暗部输出的信号更大，后级读出噪声折算到输入端更小，所以暗部优先用它。">高灵敏流，因为弱信号被放大得更多，相对读出噪声更小</button>
+            <button type="button" data-correct="false" data-why="两路在暗部通常都要考虑，但高容量/低增益流噪声占比更大，不是暗部首选。">任意一路都行，两路噪声完全一样</button>
+          </div>
+          <div class="feedback" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== 对照表 ============================== -->
+    <section class="compare" id="compare" aria-labelledby="compare-title">
+      <div class="section-head">
+        <p class="kicker">COMPARE · 六个概念，各归其位</p>
+        <h2 id="compare-title">别背“谁更强”，<em>要能说清它改的是哪一层</em></h2>
+        <p class="section-lead">它们是不同层次的手段，不是互斥选项：旗舰传感器经常把 LOFIC + DCG 放进同一像素，再用双串流把信号送到 ISP；视频场景还可能叠加 LBMF / DOL 的多帧时序。</p>
+      </div>
+
+      <div class="table-wrap">
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th>技术</th>
+              <th>作用位置</th>
+              <th>曝光方式</th>
+              <th>核心动作</th>
+              <th>收益</th>
+              <th>边界 / 代价</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th><span class="row-badge badge-ink">单曝光</span></th>
+              <td>整条链路 · 固定</td>
+              <td>1 次曝光</td>
+              <td>固定 FWC、固定转换增益、固定模拟增益</td>
+              <td>结构简单、单流、无运动伪影</td>
+              <td>DR 被 FWC 与噪声底锁死（示例约 72 dB）</td>
+            </tr>
+            <tr>
+              <th><span class="row-badge badge-blue">DCG</span></th>
+              <td>像素内 · FD 电荷→电压</td>
+              <td>单曝光，可双读</td>
+              <td>切换 FD 电容：小 C 高灵敏，大 C 高容量</td>
+              <td>暗部低噪声 + 亮部大容量；单帧无鬼影</td>
+              <td>像素内加电容/开关；不突破 PD 满阱</td>
+            </tr>
+            <tr>
+              <th><span class="row-badge badge-blue">DAG</span></th>
+              <td>像素外 · 模拟放大 / PGA</td>
+              <td>单曝光，双路放大</td>
+              <td>同一 FD 电压分两路模拟增益后量化</td>
+              <td>不占像素面积、增益比可做大、单帧无鬼影</td>
+              <td>模拟链路功耗/噪声/FPN；救不回已饱和电荷</td>
+            </tr>
+            <tr>
+              <th><span class="row-badge badge-gold">LOFIC</span></th>
+              <td>像素内 · PD 收集与溢流电容</td>
+              <td>单曝光</td>
+              <td>超过 PD 满阱的电荷流入横向大电容，读出 PD + LOFIC 相加</td>
+              <td>真正抬高满阱上限，高光不丢，可到 100 dB 级</td>
+              <td>电容占像素面积、工艺复杂、拐点/时序标定难</td>
+            </tr>
+            <tr>
+              <th><span class="row-badge badge-gold">LBMF</span></th>
+              <td>时间轴 · 曝光与读出时序</td>
+              <td>多帧（长 + 短）</td>
+              <td>压缩长/短曝光之间的空闲/消隐，紧凑成对输出</td>
+              <td>比顺序多帧鬼影小、效率高；实现比全行交织简洁</td>
+              <td>仍是多帧，有帧间时间差；不能消除所有运动伪影</td>
+            </tr>
+            <tr>
+              <th><span class="row-badge badge-mint">双串流 + Fusion</span></th>
+              <td>读出接口 + ISP</td>
+              <td>取决于来源（单帧或长短帧）</td>
+              <td>两路对齐数据流：归一化 → 阈值选择 / 混合 / 相加</td>
+              <td>让 DCG/DAG/LOFIC/长短曝真正落地成一张 HDR 图</td>
+              <td>约 2× 带宽/算力；阈值、色彩、对齐与去鬼影标定</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="combo-grid">
+        <div class="combo-card">
+          <span>组合 ① · 单帧高画质</span>
+          <b>LOFIC（抬高上限）+ DCG（压低噪声）→ 双串流 → ISP Fusion</b>
+          <p>单次曝光抓拍大光比，几乎无运动伪影；适合手机主摄拍照。</p>
+        </div>
+        <div class="combo-card">
+          <span>组合 ② · 小像素 / 视频</span>
+          <b>DCG 或 DAG + 双流 Fusion（+ LBMF / DOL 多帧）</b>
+          <p>像素面积受限时用 DAG 省面积；视频场景叠加多帧时序扩展动态范围。</p>
+        </div>
+        <div class="combo-card">
+          <span>组合 ③ · 极端大光比</span>
+          <b>LOFIC + DCG + 双串流 → Fusion → Tone Mapping</b>
+          <p>像素内一次拿全暗部与高光，ISP 再做局部色调映射压缩到屏幕可显示范围。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== 知识卡 ============================== -->
+    <section class="notes" id="notes" aria-labelledby="notes-title">
+      <div class="notes-head">
+        <div>
+          <p class="kicker">FIELD NOTES · 带走这张知识卡</p>
+          <h2 id="notes-title">把第二部分压缩成 <em>6 个判断</em></h2>
+        </div>
+        <div class="mastery"><span>我的掌握度</span><b id="mastery-score">0%</b></div>
+      </div>
+
+      <div class="note-grid">
+        <article class="note-card"><span>01</span><h3>单曝光被“上限 + 下限”夹住</h3><p>满阱 FWC 决定最亮能装多少，读出噪声决定最暗能分清多少；同一次曝光同时锁死两者。</p></article>
+        <article class="note-card"><span>02</span><h3>DCG 在像素内换 FD 电容</h3><p>小 C → 高转换增益（HCG）管暗部；大 C → 低转换增益（LCG）管亮部。同一曝光双读，不增加 PD 满阱。</p></article>
+        <article class="note-card"><span>03</span><h3>DAG 在像素外分两路放大</h3><p>同一份 FD 电压走高/低两路模拟增益；不占像素面积，但救不回已在像素内饱和的电荷。</p></article>
+        <article class="note-card"><span>04</span><h3>LOFIC 给像素加副水箱</h3><p>超过 PD 满阱的电荷流进横向电容，读出时 PD + LOFIC 相加；它抬高的是上限，常与 DCG 互补。</p></article>
+        <article class="note-card"><span>05</span><h3>LBMF 是时间域的多帧时序</h3><p>压缩长/短曝光之间的空闲/消隐，让成对帧更贴近，降低鬼影；它不属于单曝光像素技术。</p></article>
+        <article class="note-card"><span>06</span><h3>双串流负责搬运，Fusion 负责合并</h3><p>归一化后逐像素选通/混合；LOFIC 是相加。代价是 2× 数据量与标定、配准工作。</p></article>
+      </div>
+
+      <div class="glossary">
+        <h3>术语速查</h3>
+        <dl>
+          <dt>PD / FWC</dt><dd>光电二极管 / 满阱容量：一个像素一次曝光最多能收集的电子数。</dd>
+          <dt>FD（浮置扩散节点）</dt><dd>把电荷转换为电压的节点，等效为“量杯”；转换增益 CG = q / C<sub>FD</sub>。</dd>
+          <dt>HCG / LCG</dt><dd>高 / 低转换增益：FD 电容小则 CG 高（灵敏但容量小），电容大则 CG 低（容量大但灵敏低）。</dd>
+          <dt>PGA / ADC</dt><dd>可编程增益放大器（模拟放大）/ 模数转换器（把电压量化成数字码）。</dd>
+          <dt>LOFIC</dt><dd>Lateral Overflow Integration Capacitor，横向溢流积分电容；用来收集 PD 满阱后的溢流电荷。</dd>
+          <dt>DOL / Staggered HDR</dt><dd>Digital Overlap / 行交织长短曝光：同一行曝光完长曝后立刻曝光短曝，降低长短帧时间差。</dd>
+          <dt>LBMF</dt><dd>低空闲突发多帧融合（Low-idle Burst Multi-frame Fusion；不同平台也见 Low Blanking Multi-Frame / iZoom 2DOL 等写法）：压缩多帧之间空档并成对输出。</dd>
+          <dt>双串流 / Fusion</dt><dd>两路对齐的图像流（HCG/LCG、HGA/LGA、PD/LOFIC、长/短曝）同时送入 ISP，经归一化与逐像素融合输出 HDR。</dd>
+          <dt>Tone Mapping</dt><dd>把高动态范围数据压缩到屏幕/照片可显示范围的映射；不是 Fusion 本身。</dd>
+        </dl>
+      </div>
+    </section>
+
+    <section class="next-step" aria-labelledby="next-title">
+      <p class="kicker">NEXT · 继续追问</p>
+      <h2 id="next-title">你现在已经能画出两条主干。接下来可以继续钻：</h2>
+      <div class="next-grid">
+        <div><b>问题 A</b><span>DCG 单曝光双读时，电荷在 HCG 阶段就超过小 FD 容量怎么办？不同传感器如何安排开关时序？</span></div>
+        <div><b>问题 B</b><span>LOFIC 的“拐点”为什么难标定？PD 与 LOFIC 的噪声、增益、色彩不一致会怎样影响融合？</span></div>
+        <div><b>问题 C</b><span>DOL 行交织与 LBMF 突发配对，在 MIPI 带宽、行缓存和运动伪影上各有什么取舍？</span></div>
+      </div>
+      <div class="related-links">
+        <a href="index.html"><span>← 回到第一部</span><b>CCD / CMOS 底层原理：收集 · 转移 · 读出</b></a>
+        <a href="simulate_ccd.py"><span>配套仿真</span><b>Python 脚本：亲手调出饱和、CTI 拖尾与噪声</b></a>
+      </div>
+      <div class="footer-line"><span>CCDandCmos · 第二部分 · CMOS HDR 交互式原理课</span><span>纯静态页面 · 离线可用 · 数值为教学示意</span></div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="cmos_hdr.js"></script>
+</body>
+</html>

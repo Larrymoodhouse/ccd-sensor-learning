@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CCD / CMOS · 从光到图像</title>
+  <meta name="description" content="交互式学习 CCD 与 CMOS 的底层原理：用比喻、追问和动态可视化理解电荷收集、转移、读出。">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body id="top">
+  <div class="paper-grain" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="#top" aria-label="回到顶部">
+      <span class="brand-mark"><i></i><i></i><i></i><i></i></span>
+      <span><b>CCD / CMOS</b><small>底层原理实验课</small></span>
+    </a>
+    <nav class="topnav" aria-label="章节导航">
+      <a href="#collect">① 收集</a>
+      <a href="#transfer">② 转移</a>
+      <a href="#readout">③ 读出</a>
+      <a href="#compare">④ 对照</a>
+      <a href="#notes">知识卡</a>
+    </nav>
+    <div class="progress-shell" title="本课阅读进度">
+      <span id="progress-label">0 / 4 关</span>
+      <div class="progress-track"><i id="progress-bar"></i></div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow"><span>LESSON 01</span> 传感器的第一堂物理课</p>
+        <h1 id="hero-title">光，怎样变成<br><em>一张数字图像？</em></h1>
+        <p class="hero-lead">先把 CCD 和 CMOS 的争论放一边。它们都要回答同一个问题：<b>光子打进来以后，接下来发生了什么？</b></p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#collect">开始第 1 关 <span>↓</span></a>
+          <button class="btn btn-ghost" id="journey-toggle" aria-expanded="true" aria-controls="journey-pipeline">收起全链路</button>
+        </div>
+        <div class="hero-facts">
+          <div><strong>3</strong><span>个关键动作</span></div>
+          <div><strong>1</strong><span>套统一比喻</span></div>
+          <div><strong>约 15′</strong><span>建议学习时间</span></div>
+        </div>
+      </div>
+
+      <div class="hero-visual">
+        <div class="sunlight" aria-hidden="true"></div>
+        <div class="hero-river" aria-hidden="true">
+          <span class="ray r1"></span><span class="ray r2"></span><span class="ray r3"></span>
+        </div>
+        <div class="hero-sensor" aria-hidden="true">
+          <div class="lens"></div>
+          <div class="die">
+            <div class="die-glow"></div>
+            <span class="die-label">PHOTON → CHARGE</span>
+            <div class="pixel-grid">
+              <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+              <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+              <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+            </div>
+            <div class="charge-stream"><span>−</span><span>−</span><span>−</span><span>−</span><span>−</span></div>
+          </div>
+          <div class="signal-line"><span>0.42 V</span></div>
+        </div>
+        <div class="hero-legend">
+          <span><i class="dot dot-gold"></i>光电子</span>
+          <span><i class="dot dot-blue"></i>电压信号</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="overview" aria-labelledby="overview-title">
+      <div class="meta-row">
+        <h2 id="overview-title">先看路牌，再走进物理现场</h2>
+        <div class="depth-switch" role="group" aria-label="内容深度">
+          <button class="depth-btn active" data-depth="intuition" aria-pressed="true">直觉模式</button>
+          <button class="depth-btn" data-depth="physical" aria-pressed="false">物理模式</button>
+        </div>
+      </div>
+      <div class="pipeline" id="journey-pipeline">
+        <div class="pipe-step" data-target="collect">
+          <span class="pipe-num">01</span>
+          <div class="pipe-icon" aria-hidden="true">☼</div>
+          <h3>收集 <small>Collect</small></h3>
+          <p>光生电荷像雨滴，落进每个像素自己的“小水袋”。</p>
+          <div class="pipe-physical physical-only">光电效应 + 势阱积分：光子产生电子-空穴对，电子被收集在像素势阱中。</div>
+        </div>
+        <div class="pipe-arrow" aria-hidden="true">→</div>
+        <div class="pipe-step" data-target="transfer">
+          <span class="pipe-num">02</span>
+          <div class="pipe-icon" aria-hidden="true">⇢</div>
+          <h3>转移 <small>Transfer</small></h3>
+          <p>CCD 像接力传送带，把整袋电荷逐级搬到出口。</p>
+          <div class="pipe-physical physical-only">多相时钟改变势阱深浅，把电荷包按像素顺序“推/拉”到输出节点。</div>
+        </div>
+        <div class="pipe-arrow" aria-hidden="true">→</div>
+        <div class="pipe-step" data-target="readout">
+          <span class="pipe-num">03</span>
+          <div class="pipe-icon" aria-hidden="true">⚡</div>
+          <h3>读出 <small>Readout</small></h3>
+          <p>把“有多少电荷”换成一个可测量的电压或数字。</p>
+          <div class="pipe-physical physical-only">电荷 → 电压（电荷-电压转换）→ 放大 / ADC → 数字图像。</div>
+        </div>
+      </div>
+      <p class="overview-foot">点击任一阶段可直接跳转；下方所有动画都遵循这一条逻辑链。</p>
+      <div class="pipe-answer"><span>统一逻辑链</span><b>光学成像 → 光生电荷 → 电荷收集 → 电荷转移 / 转换 → 电压放大 → 采样与 ADC → 数字图像</b><small>CCD 与 CMOS 的主要分岔发生在“电荷在哪里被收集、搬不搬走、在哪里变成电压”。</small></div>
+    </section>
+
+    <section class="chapter" id="collect" aria-labelledby="collect-title">
+      <header class="chapter-head">
+        <div class="chapter-index"><span>第 1 关</span><strong>01</strong></div>
+        <div>
+          <p class="kicker">COLLECTION · 光 → 电荷</p>
+          <h2 id="collect-title">下雨了，<em>每个像素先接住雨滴</em></h2>
+          <p class="chapter-lead">一束光落在传感器上，先发生的是光电转换；而像素的任务，是把自己接到的光电子留在这块小地方，等下一道工序来取。</p>
+        </div>
+      </header>
+
+      <div class="metaphor-strip">
+        <span class="metaphor-tag">本关比喻</span>
+        <div class="metaphor-item"><b>☀ 光 / 光子</b><span>亮度决定你有多努力</span></div>
+        <i>→</i>
+        <div class="metaphor-item"><b>💧 光电子</b><span>你接到的雨滴，是真正的信号</span></div>
+        <i>→</i>
+        <div class="metaphor-item"><b>🫙 势阱</b><span>像素里的一只小水袋</span></div>
+      </div>
+
+      <div class="lab-card">
+        <div class="lab-head">
+          <div>
+            <span class="lab-chip">实验 01</span>
+            <h3>把“水袋”一点一点装满</h3>
+          </div>
+          <div class="lab-hint">拖动光照滑块，观察每个像素中的电子数</div>
+        </div>
+
+        <div class="collect-layout">
+          <div class="collect-stage">
+            <div class="grid-title"><span>PIXEL ARRAY · 4 × 4</span><span id="flux-readout">光照强度 42</span></div>
+            <div class="pixel-array" id="collect-grid" aria-label="4乘4像素电荷收集网格"></div>
+            <div class="stage-axis"><span>← 列方向</span><span>行方向 ↓</span></div>
+          </div>
+
+          <div class="collect-panel">
+            <label class="slider-label" for="light-slider"><span>入射光照</span><b id="light-value">42%</b></label>
+            <input type="range" id="light-slider" min="0" max="100" value="42" aria-label="入射光照强度">
+            <div class="mini-scale"><span>暗</span><span>亮</span></div>
+
+            <div class="readout-box">
+              <span>选中像素的电荷量</span>
+              <strong id="charge-value">42</strong>
+              <small>个光电子 <em id="charge-percent">42%</em></small>
+              <div class="charge-bar"><i id="charge-bar-fill"></i></div>
+            </div>
+
+            <div class="fact-list compact">
+              <div><b>Q = η · N<sub>ph</sub> · e</b><span>η：量子效率（%）；e：元电荷</span></div>
+              <div><b>积分时间</b><span>让它“下多久雨”，决定收集多少电荷</span></div>
+              <div><b>满阱容量</b><span>水袋满了就溢出，亮处会饱和</span></div>
+            </div>
+
+            <button class="btn btn-small btn-primary" id="rain-reset" type="button">重置本实验</button>
+          </div>
+        </div>
+
+        <div class="checkpoint">
+          <div class="checkpoint-head"><span class="cp-icon">?</span><div><b>追问 01</b><small>别急着记住术语，先用因果回答</small></div></div>
+          <p class="question">同一像素上，光照 <b>变强 2 倍</b>且仍在满阱以内，最容易先确定的物理量是什么？</p>
+          <div class="choices" data-question="collect">
+            <button type="button" data-correct="false">输出电压必然变成 2 倍</button>
+            <button type="button" data-correct="true">收集到的光电子数约变成 2 倍</button>
+            <button type="button" data-correct="false">读出噪声变成 2 倍</button>
+          </div>
+          <div class="feedback" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="chapter" id="transfer" aria-labelledby="transfer-title">
+      <header class="chapter-head">
+        <div class="chapter-index"><span>第 2 关</span><strong>02</strong></div>
+        <div>
+          <p class="kicker">TRANSFER · 电荷的搬家方式</p>
+          <h2 id="transfer-title">搬水有两套流线：<em>整排传送，还是原地称重</em></h2>
+          <p class="chapter-lead">收集之后，传感器必须知道“每个像素各有多少”。CCD 和 CMOS 从这里开始走出两条路：前者在硅片上传送电荷，后者通常在像素附近就地处理。</p>
+        </div>
+      </header>
+
+      <div class="transfer-grid">
+        <article class="lab-card ccd-card">
+          <div class="lab-head">
+            <div><span class="lab-chip chip-blue">CCD · 电荷接力</span><h3>三重势阱“传送带”</h3></div>
+            <div class="lab-hint">拖动时间滑块：电荷被推向下一个势阱</div>
+          </div>
+
+          <div class="ccd-stage">
+            <div class="clock-labels"><span class="ph1">φ1</span><span class="ph2">φ2</span><span class="ph3">φ3</span></div>
+            <div class="well-track" id="well-track">
+              <div class="well" data-well="0"><div class="water" id="packet-0"><span>Q1</span></div><small>像素 1</small></div>
+              <div class="well" data-well="1"><div class="water" id="packet-1"><span>Q2</span></div><small>像素 2</small></div>
+              <div class="well" data-well="2"><div class="water" id="packet-2"><span>Q3</span></div><small>像素 3</small></div>
+              <div class="well" data-well="3"><div class="water" id="packet-3"><span>Q4</span></div><small>像素 4</small></div>
+              <div class="output-gate"><span>输出</span><b>→</b></div>
+            </div>
+            <div class="clock-diagram" aria-label="三相时钟时序示意">
+              <div class="clock-row"><span>φ1</span><div class="wave"><i class="on"></i><i></i><i></i></div></div>
+              <div class="clock-row"><span>φ2</span><div class="wave"><i></i><i class="on"></i><i></i></div></div>
+              <div class="clock-row"><span>φ3</span><div class="wave"><i></i><i></i><i class="on"></i></div></div>
+            </div>
+            <div class="time-control">
+              <label for="ccd-time">时钟推进</label>
+              <input type="range" id="ccd-time" min="0" max="100" value="0">
+              <strong id="clock-readout">阶段 1 / 3 · 电荷向右移动</strong>
+            </div>
+            <div class="schematic-note">
+              <span>示意模型：三相时钟逐次交替，把势阱的最低点向右“挪动”，电荷包随之转移；拖动时间滑块观察每一步。</span>
+              <span class="physical-only">理想三相 CCD：φ1→φ2→φ3 的时钟组合形成移动的势能最低点；电荷实际只在耗尽区中传输，不是像水那样在普通导线里流过。</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="lab-card cmos-card">
+          <div class="lab-head">
+            <div><span class="lab-chip chip-gold">CMOS · 像素内转换</span><h3>在你的院子里称重</h3></div>
+            <div class="lab-hint">不搬运电荷包，每格自带“小秤”</div>
+          </div>
+
+          <div class="cmos-stage">
+            <div class="cmos-array">
+              <div class="cmos-pixel active"><span>PD</span><div class="pd-fill" style="--fill:78%"></div><b>Q1</b><small>V1</small></div>
+              <div class="cmos-pixel"><span>PD</span><div class="pd-fill" style="--fill:45%"></div><b>Q2</b><small>V2</small></div>
+              <div class="cmos-pixel"><span>PD</span><div class="pd-fill" style="--fill:24%"></div><b>Q3</b><small>V3</small></div>
+              <div class="cmos-pixel"><span>PD</span><div class="pd-fill" style="--fill:62%"></div><b>Q4</b><small>V4</small></div>
+            </div>
+            <div class="row-bus"><span>行选通 Row Select</span><i>→ 列总线 → 列放大器 → ADC</i></div>
+            <div class="bus-signal"><span>读出 V1</span><span>读出 V2</span><span>读出 V3</span><span>读出 V4</span></div>
+          </div>
+
+          <div class="cmos-flow">
+            <div><b>① 光电二极管</b><span>收集电子</span></div>
+            <i>→</i>
+            <div><b>② 源极跟随器</b><span>把电荷变电压</span></div>
+            <i>→</i>
+            <div><b>③ 行/列选择</b><span>逐格送去读出</span></div>
+            <i>→</i>
+            <div><b>④ ADC</b><span>变成数字</span></div>
+          </div>
+          <div class="schematic-note">
+            <span>关键差异：通常 CMOS 不把电荷包从像素搬到芯片边缘，而是在像素旁把电荷转换成电压后读出。</span>
+            <span class="physical-only">这是典型 4T/3T APS（有源像素传感器）的简化模型；部分科学 CMOS 也采用像素内或列级的其他读出结构。</span>
+          </div>
+        </article>
+      </div>
+
+      <div class="checkpoint">
+        <div class="checkpoint-head"><span class="cp-icon">?</span><div><b>追问 02</b><small>先判断“谁在移动”</small></div></div>
+        <p class="question">在典型 CCD 的转移阶段，真正被一级一级搬到输出端的是什么？</p>
+        <div class="choices" data-question="transfer">
+          <button type="button" data-correct="false">光子</button>
+          <button type="button" data-correct="true">电荷包</button>
+          <button type="button" data-correct="false">数字像素值</button>
+        </div>
+        <div class="feedback" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section class="chapter" id="readout" aria-labelledby="readout-title">
+      <header class="chapter-head">
+        <div class="chapter-index"><span>第 3 关</span><strong>03</strong></div>
+        <div>
+          <p class="kicker">READOUT · 弱电荷 → 可测信号</p>
+          <h2 id="readout-title">最后不是“看电荷”，<em>而是把它翻译成数字</em></h2>
+          <p class="chapter-lead">电荷太少，直接用万用表测不到。传感器需要把电荷变成电压，再放大、采样、量化。理解这条链路，就能看懂增益、噪声和动态范围从哪来。</p>
+        </div>
+      </header>
+
+      <div class="lab-card">
+        <div class="lab-head">
+          <div><span class="lab-chip">实验 02</span><h3>一枚电子走完读出链</h3></div>
+          <div class="lab-hint">点击“送入一个电荷包”，逐步观察信号</div>
+        </div>
+
+        <div class="readout-layout">
+          <div class="chain">
+            <div class="chain-node active" data-node="0">
+              <span class="node-no">1</span><div class="node-orb">💧</div><b>电荷 Q</b><small id="chain-q">0 e⁻</small>
+            </div>
+            <div class="chain-arrow"><i></i><span>电荷-电压</span></div>
+            <div class="chain-node" data-node="1">
+              <span class="node-no">2</span><div class="node-orb">⚡</div><b>电压 V</b><small id="chain-v">0.00 V</small>
+            </div>
+            <div class="chain-arrow"><i></i><span>增益</span></div>
+            <div class="chain-node" data-node="2">
+              <span class="node-no">3</span><div class="node-orb">📈</div><b>放大 / 采样</b><small id="chain-amp">×1</small>
+            </div>
+            <div class="chain-arrow"><i></i><span>量化</span></div>
+            <div class="chain-node" data-node="3">
+              <span class="node-no">4</span><div class="node-orb">#</div><b>数字 DN</b><small id="chain-dn">0</small>
+            </div>
+          </div>
+
+          <div class="readout-controls">
+            <div class="control-block">
+              <label for="electron-slider"><span>电荷包大小 Q</span><b id="electron-label">1,200 e⁻</b></label>
+              <input type="range" id="electron-slider" min="0" max="4000" step="50" value="1200">
+            </div>
+            <div class="control-block">
+              <label for="gain-slider"><span>放大增益 G</span><b id="gain-label">× 2.0</b></label>
+              <input type="range" id="gain-slider" min="1" max="8" step="0.5" value="2">
+            </div>
+            <div class="meter-panel">
+              <div><span>转换后电压</span><b id="meter-v">0.144 V</b></div>
+              <div><span>10-bit ADC 范围</span><b id="meter-dn">492 / 1023</b></div>
+              <div class="dn-bar"><i id="dn-fill"></i></div>
+              <span class="meter-note">电压取 120 µV/e⁻，DN = round(V×G / 1V × 1023)，仅作教学示意</span>
+            </div>
+            <button class="btn btn-small btn-primary" id="send-packet" type="button">送入一个电荷包 →</button>
+          </div>
+        </div>
+
+        <div class="term-strip">
+          <div><b>转换增益</b><span>每 1 个电子能换出多少 µV，用 µV/e⁻ 表示</span></div>
+          <div><b>读出噪声</b><span>读到 0 时仍可能出现的电子数或 DN 波动</span></div>
+          <div><b>动态范围</b><span>满阱容量与读出噪声的比值（常用 dB 表示）</span></div>
+        </div>
+
+        <div class="checkpoint">
+          <div class="checkpoint-head"><span class="cp-icon">?</span><div><b>追问 03</b><small>转换增益小，不一定好</small></div></div>
+          <p class="question">CCD 把电荷包搬到同一个输出节点转换。若这个节点后级的读出噪声固定，通常怎样让弱信号更容易压过噪声？</p>
+          <div class="choices" data-question="readout">
+            <button type="button" data-correct="false">减小势阱容量，让电子变少</button>
+            <button type="button" data-correct="true">提高电荷-电压转换增益，让每电子产生更大电压</button>
+            <button type="button" data-correct="false">让 ADC 分辨率无限高，但保持信号电压不变</button>
+          </div>
+          <div class="feedback" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="chapter" id="compare" aria-labelledby="compare-title">
+      <header class="chapter-head">
+        <div class="chapter-index"><span>第 4 关</span><strong>04</strong></div>
+        <div>
+          <p class="kicker">COMPARE · 同一条链，两种实现</p>
+          <h2 id="compare-title">别背“谁更好”，<em>要能说清差别在哪一层</em></h2>
+          <p class="chapter-lead">两者都经过收集、转移、读出；真正分岔的，是电荷包有没有被逐级搬走，以及电荷在哪里被转换成电压。</p>
+        </div>
+      </header>
+
+      <div class="compare-wrap" id="compare-wrap">
+        <div class="compare-col compare-ccd">
+          <div class="compare-title"><span>CCD</span><h3>整袋搬运，集中称重</h3><p>电荷转移器件</p></div>
+          <ol>
+            <li><b>收集</b><span>每个像素的势阱接住光电子</span></li>
+            <li><b>转移</b><span>多相时钟推动电荷包逐级搬到输出节点</span></li>
+            <li><b>读出</b><span>通常由同一个输出放大器完成电荷→电压</span></li>
+          </ol>
+          <div class="compare-picture"><div class="mini-track"><i></i><i></i><i></i><i></i><i class="hot"></i></div><small>电荷在硅片里“接力走”</small></div>
+          <div class="tradeoffs"><span class="good">优势：低噪声、像素响应一致性强</span><span class="watch">代价：需要专用时钟驱动与多相转移</span></div>
+        </div>
+
+        <div class="vs-badge">VS</div>
+
+        <div class="compare-col compare-cmos">
+          <div class="compare-title"><span>CMOS</span><h3>原地称重，列线汇总</h3><p>互补金属氧化物半导体图像传感器</p></div>
+          <ol>
+            <li><b>收集</b><span>光电二极管在像素内积累电荷</span></li>
+            <li><b>转换</b><span>通常在像素内用源极跟随器变成电压</span></li>
+            <li><b>读出</b><span>行选通，经列总线、ADC 输出数字值</span></li>
+          </ol>
+          <div class="compare-picture"><div class="mini-cmos"><i></i><i></i><i></i><i></i><i class="hot"></i><b>V</b><b>V</b><b>V</b><b>V</b><b>V</b></div><small>每个像素附近就有“小秤”</small></div>
+          <div class="tradeoffs"><span class="good">优势：集成度高、读出更灵活、常可高速读出</span><span class="watch">代价：像素内有晶体管，填充因子与一致性设计需权衡</span></div>
+        </div>
+      </div>
+
+      <div class="compare-note">
+        <span>一句话记忆：</span><b>CCD 搬的是电荷；CMOS 通常搬的是已经转换好的电压信号。</b>
+      </div>
+
+      <div class="checkpoint final-check">
+        <div class="checkpoint-head"><span class="cp-icon">?</span><div><b>收官追问 04</b><small>用因果链完整复述一次</small></div></div>
+        <p class="question">如果 CCD 的最后一个势阱无法正常转移，最直接会出现什么现象？</p>
+        <div class="choices" data-question="final">
+          <button type="button" data-correct="false">所有像素立刻变成纯黑</button>
+          <button type="button" data-correct="true">电荷包停滞或丢失，相关行的信号异常、变暗或拖影</button>
+          <button type="button" data-correct="false">ADC 位深自动增加</button>
+        </div>
+        <div class="feedback" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section class="notes" id="notes" aria-labelledby="notes-title">
+      <div class="notes-head">
+        <div>
+          <p class="kicker">FIELD NOTES · 带走这张知识卡</p>
+          <h2 id="notes-title">把整门课压缩成 <em>5 个判断</em></h2>
+        </div>
+        <div class="mastery"><span>我的掌握度</span><b id="mastery-score">0%</b></div>
+      </div>
+      <div class="note-grid">
+        <article class="note-card"><span>01</span><h3>光是输入，电荷才是信号</h3><p>光子被吸收后产生电子-空穴对；势阱把它们暂时留住。</p></article>
+        <article class="note-card"><span>02</span><h3>势阱不是“电池”</h3><p>它提供能量最低点，把电子限制在像素区域；势阱容量决定能放多少。</p></article>
+        <article class="note-card"><span>03</span><h3>CCD 的关键动作是电荷转移</h3><p>多相时钟像波浪一样推动电荷包；转移效率决定图像有没有拖尾。</p></article>
+        <article class="note-card"><span>04</span><h3>读出要经过 Q → V → 数字</h3><p>增益、噪声、满阱容量和 ADC 位深，共同决定最终画质。</p></article>
+        <article class="note-card"><span>05</span><h3>CMOS 把转换提前到像素附近</h3><p>典型有源像素传感器在像素内用源极跟随器转为电压，再通过行列选择读出。</p></article>
+      </div>
+      <div class="glossary">
+        <h3>术语速查</h3>
+        <dl>
+          <dt>势阱 (Potential Well)</dt><dd>半导体中电子势能较低的区域，用来限制和存储电荷。</dd>
+          <dt>电荷包 (Charge Packet)</dt><dd>一个像素在积分期间收集到的光电子集合。</dd>
+          <dt>填充因子 (Fill Factor)</dt><dd>像素中真正感光面积占整个像素面积的比例。</dd>
+          <dt>输出节点 (Sense Node)</dt><dd>把电荷包转换为电压信号的节点；其电容决定转换增益。</dd>
+          <dt>ADC</dt><dd>模数转换器，把模拟电压采样并量化成数字代码。</dd>
+        </dl>
+      </div>
+    </section>
+
+    <section class="next-step" id="next-step">
+      <p class="kicker">NEXT · 下一步可以继续问</p>
+      <h2>你已经能画出主干。接下来，钻进去看细节。</h2>
+      <div class="next-grid">
+        <div><b>问题 A</b><span>为什么 CCD 的势阱需要三相或四相时钟，而不是一相？</span></div>
+        <div><b>问题 B</b><span>CCD 的读出噪声为什么有时比 CMOS 小？</span></div>
+        <div><b>问题 C</b><span>CMOS 的卷帘快门和全局快门，差在读出时序的哪一步？</span></div>
+      </div>
+      <div class="related-links">
+        <a href="cmos_hdr.html"><span>第二部 · 手机 CMOS HDR →</span><b>单曝光 / DCG / DAG / LOFIC / LBMF / 双串流与 Fusion</b></a>
+        <a href="simulate_ccd.py"><span>配套 Python 仿真</span><b>亲手调出饱和、CTI 拖尾与噪声图像</b></a>
+      </div>
+      <div class="footer-line"><span>CCDandCmos · 交互式原理课</span><span>纯静态页面 · 离线可用</span></div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
